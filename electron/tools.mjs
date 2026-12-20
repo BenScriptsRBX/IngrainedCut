@@ -423,6 +423,20 @@ export const TOOL_DEFS = [
     },
   },
   {
+    name: 'listen_to_audio',
+    where: 'main',
+    description:
+      'Hear the audio: an OpenAI model that understands sound listens to a stretch and answers your question about it — delivery and tone of voice, mispronunciations, music and its mood, sound effects, noise, clicks, whether the music buries the voice. By default the timeline mix (over start/end); with media_id or clip_id that source audio. Use it whenever the answer depends on how something sounds; for words use transcribe, for levels analyze_loudness, for gaps detect_silence (free and exact). It needs an OpenAI API key in Settings, sends that audio to OpenAI and costs the user about a cent per minute of audio, so listen to the part that matters, not the whole video by default. Times in the answer are approximate and count from the start of the stretch. Up to 15 minutes per call, in mono.',
+    shape: {
+      question: z.string().describe('What to listen for, specifically, e.g. "Is the narrator audible over the music? Where not?"'),
+      sequence: z.boolean().optional().describe('true (or no media_id / clip_id): the timeline mix before export loudness normalisation'),
+      media_id: z.string().optional().describe('Listen to this bin item (its source audio)'),
+      clip_id: z.string().optional().describe('Listen to the part of the source this clip uses'),
+      start: z.number().optional().describe('From (s): timeline time for the mix, source time with media_id / clip_id'),
+      end: z.number().optional().describe('To (s), same clock as start'),
+    },
+  },
+  {
     name: 'download_media',
     where: 'main',
     description:
@@ -553,6 +567,7 @@ export const TOOL_NAMES = TOOL_DEFS.map((t) => t.name);
 export const SERVER_INSTRUCTIONS = `IngrainedCut is a non-linear video editor (Premiere Pro style) running on the user's computer. These tools read and edit its open project live; the user watches the timeline and program monitor update as you work.
 Conventions: all times are seconds (floats); tracks are named V1, V2… (V1 is the bottom video layer, higher numbers draw on top) and A1, A2…; clip ids look like "c12", media ids like "m3". A video clip and its audio are "linked" (same link id) and move/trim/split together.
 Workflow: read state (get_project_state), make edits (prefer batch / ripple_delete_ranges for many changes), then verify visually with capture_frame or capture_contact_sheet. Every tool call is one undo step for the user.
+Sound: you can't hear the project yourself. When something depends on how it sounds (delivery, music, mix balance, noise), use listen_to_audio instead of guessing, and say what it heard.
 Common jobs: cut out dead air with remove_silence (dry_run first to see the ranges); line up multicam / external-mic recordings with sync_clips (method "audio"); split at shot changes with detect_scenes + split_clip; grade with set_clip_properties → color_grade (exposure, highlights/shadows/whites/blacks, vibrance, wheels, curves), effects.temperature/tint/contrast/saturation and look (built-in LUTs), or auto_color as a starting point — grade one clip, then apply the same properties to matching clips, and check with capture_frame.
 ${DOC_INSTRUCTIONS}
 Skills: for documentaries and gaming video essays, load the fraggedin-documentary-editor skill first (get_skill, or your own Skill tool if it is installed) and follow it.`;

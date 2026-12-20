@@ -201,6 +201,7 @@ export class ChatGptAgent extends CliAgent {
             case 'response.completed':
               completed = true;
               usage = ev.response?.usage ?? usage;
+              this.o.onUsage?.(ev.response?.usage); // every request counts, also in a turn that is stopped later
               break;
             case 'response.failed': {
               const err = ev.response?.error;

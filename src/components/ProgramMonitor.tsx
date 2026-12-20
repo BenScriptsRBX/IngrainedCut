@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { S, setS, useEditor, beginGesture, gesture, endGesture } from '../store';
+import { S, setS, setMonitorVolume, useEditor, beginGesture, gesture, endGesture } from '../store';
 import { engine } from '../engine';
 import { layersAt } from '../compositor';
 import { sequenceDuration, clipEnd } from '../ops';
@@ -59,14 +59,44 @@ export function ProgramMonitor() {
       </div>
       <MonitorBar
         right={
-          <select className="mini-select" value={previewScale} onChange={(e) => setS({ previewScale: Number(e.target.value) })} title="Playback Resolution">
-            <option value={1}>Full</option>
-            <option value={0.5}>1/2</option>
-            <option value={0.25}>1/4</option>
-          </select>
+          <>
+            <MonitorVolume />
+            <select className="mini-select" value={previewScale} onChange={(e) => setS({ previewScale: Number(e.target.value) })} title="Playback Resolution">
+              <option value={1}>Full</option>
+              <option value={0.5}>1/2</option>
+              <option value={0.25}>1/4</option>
+            </select>
+          </>
         }
       />
       <Transport />
+    </div>
+  );
+}
+
+/** How loud the player is. Only for listening while editing: the project, the meters and the export don't change. */
+function MonitorVolume() {
+  const volume = useEditor((s) => s.monitorVolume);
+  const muted = useEditor((s) => s.monitorMuted);
+  const pct = muted ? 0 : Math.round(volume * 100);
+  return (
+    <div className="mon-vol" title={`Player volume: ${muted ? 'muted' : pct + '%'}. Doesn't change the exported video. Double-click the slider for 100%.`}>
+      <button className="icon-btn" aria-label={pct ? 'Mute player' : 'Unmute player'} onClick={() => setMonitorVolume(volume || 1, pct > 0)}>
+        <Icon name={pct ? 'speaker' : 'mute'} size={14} />
+      </button>
+      <input
+        type="range"
+        aria-label="Player volume"
+        min={0}
+        max={200}
+        step={5}
+        value={pct}
+        onChange={(e) => setMonitorVolume(Number(e.target.value) / 100)}
+        // give the keyboard back to the editor (Space plays, arrows step frames)
+        onPointerUp={(e) => e.currentTarget.blur()}
+        onDoubleClick={() => setMonitorVolume(1)}
+      />
+      <span className="mon-vol-pct">{pct}%</span>
     </div>
   );
 }

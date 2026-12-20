@@ -7,10 +7,10 @@ import {
   splitWithLinks, razor, nid, nextAdjacent, prevAdjacent, DEFAULT_FX, linkedGroup, shiftClips,
 } from '../ops';
 import { engine } from '../engine';
-import { fmtTC, parseTC, clamp, dbToGain, EPS } from '../time';
+import { fmtTC, parseTC, clamp, dbToGain, EPS, snapFrame } from '../time';
 import { useShallow } from 'zustand/react/shallow';
 import { Icon } from './Icons';
-import { addMarker, addTextAt, applyTransition, importPaths, placeMediaAt, withLinks, filesToPaths } from '../actions';
+import { addMarker, addTextAt, applyTransition, importPaths, placeMediaAt, withLinks, filesToPaths, splitAtPlayhead } from '../actions';
 import { openContextMenu } from './ContextMenu';
 import { clipMenu } from './menus';
 import { EFFECT_PRESETS } from './EffectsPanel';
@@ -713,6 +713,11 @@ function applyEffectDrop(eff: any, clipId: string, clientX: number, el: HTMLElem
 function TimelineHeader() {
   const s = useEditor(useShallow((st) => ({ playhead: st.playhead, fps: st.project.settings.fps, snapping: st.snapping, linked: st.linkedSelection, zoom: st.zoom })));
   const [edit, setEdit] = useState<string | null>(null);
+  // only what is selected: Ctrl+K with nothing selected cuts every track, the button doesn't
+  const canSplit = useEditor((st) => {
+    const t = snapFrame(st.playhead, st.project.settings.fps);
+    return st.selection.length > 0 && st.project.clips.some((c) => st.selection.includes(c.id) && t > c.start + 1e-4 && t < clipEnd(c) - 1e-4);
+  });
   return (
     <div className="tl-header">
       {edit != null ? (
@@ -743,6 +748,15 @@ function TimelineHeader() {
         </button>
         <button className={'icon-btn' + (s.linked ? ' on' : '')} title="Linked Selection" onClick={() => setS({ linkedSelection: !s.linked })}>
           <Icon name="link" />
+        </button>
+        <button
+          className="icon-btn"
+          aria-label="Split"
+          title={canSplit ? 'Split the selected clips at the playhead (Ctrl+K)' : 'Split: select a clip and put the playhead over it'}
+          disabled={!canSplit}
+          onClick={splitAtPlayhead}
+        >
+          <Icon name="scissors" />
         </button>
         <button className="icon-btn" title="Add Marker (M)" onClick={() => addMarker()}>
           <Icon name="marker" />

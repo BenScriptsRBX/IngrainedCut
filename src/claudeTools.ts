@@ -21,7 +21,7 @@ import { autoColor } from './colorActions';
 import {
   addPanel, addTextCard, ambienceFill, applyCues, applyEdl, applyMotion, applyTemplate, breath, buildShort, checkEdl, clipGrid, cueFile, cueRows, dirOf, duck,
   duckAudio, edlRows, fadeClips, fakeMedia, findMedia, jlCut, linkClips, missingFiles, muteMusicUnder, narrationClips, nextGridPoint, parseCsv, parseStyle,
-  resolveCue, roleTrack, shortFile, soloLoudness, splitEdit, timelineListing, timelineLoudness, timelineSilences, transitionType, unlinkClips, CARD_KINDS,
+  resolveCue, roleTrack, shortFile, soloLoudness, splitEdit, timelineAudio, timelineListing, timelineLoudness, timelineSilences, transitionType, unlinkClips, CARD_KINDS,
   DEFAULT_STYLE, type DocStyle,
 } from './docTools';
 
@@ -1114,6 +1114,8 @@ const DOC_ASYNC: Record<string, (a: any) => Promise<CallToolResult>> = {
       ),
     );
   },
+  // listen_to_audio (electron/core.mjs): the timeline mix over a range, for the engine to send on
+  _timeline_audio: async (a) => txt(JSON.stringify(await timelineAudio(S().project, a))),
   _project_json: async () => txt(JSON.stringify(stripForFile(S().project))),
   _restore_project: async (a) => {
     const snap: Project = a.project;

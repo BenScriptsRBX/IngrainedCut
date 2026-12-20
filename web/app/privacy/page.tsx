@@ -19,7 +19,10 @@ export default function Privacy() {
           <ol>
             <li>Your video, audio and images stay on your computer — we never receive them.</li>
             <li>We store your Google account basics (name, email, profile picture) and the project timelines you save.</li>
-            <li>AI requests go from your computer straight to the AI provider you choose, under your account with them.</li>
+            <li>
+              AI requests go from your computer straight to the AI provider you choose, under your account with them. If you add an OpenAI API key, the parts of
+              your audio an AI agent listens to also go to OpenAI.
+            </li>
             <li>The editor shows an ad from Google AdSense, which uses cookies — unless you removed ads by supporting us on Ko-fi.</li>
           </ol>
         </div>
@@ -124,6 +127,18 @@ export default function Privacy() {
           If you connect your own Claude Code, Codex or Cursor (“your own app”), what you type in the editor’s chat panel goes from the helper on your computer to
           that app, which sends it to its provider under your account and plan. These messages, and the app’s replies, stay on your computer and never pass
           through our servers.
+        </p>
+        <p>
+          <b>Listening to audio.</b> If you add an OpenAI API key in the editor’s settings, any AI agent you chat with can ask to listen to your audio, so it can
+          tell how something sounds. The helper on your computer then sends that stretch of audio, mixed to a single channel, and the agent’s question about it
+          to OpenAI under your API key, whichever provider you chat with, and passes OpenAI’s answer back to the agent. Only the stretches an agent asks to hear
+          are sent, at most 15 minutes at a time, and a completely silent stretch is not sent. Without an OpenAI API key, no audio is sent. The audio never
+          passes through our servers. OpenAI processes it under its own terms and privacy policy, and charges your OpenAI account for it.
+        </p>
+        <p>
+          IngrainedCut also keeps a count of the AI tokens each agent used per day, for the last 60 days, so the editor can show your usage. The desktop app
+          and the helper keep it in a file in their data folder on your computer; in the browser without the helper, it is kept in your browser’s storage. It
+          holds numbers only, never your messages, and is not sent to us.
         </p>
         <p>
           When you open the editor through the helper, the helper keeps its sign-in token in a file on your computer (<code>.ingrainedcut/cloud.json</code> in

@@ -652,6 +652,8 @@ interface AudioNodeSet {
 export class AudioEngine {
   ctx: AudioContext;
   master: GainNode;
+  /** the program monitor's volume: after the meters, so they keep showing the mix itself */
+  private monitor: GainNode;
   analyserL: AnalyserNode;
   analyserR: AnalyserNode;
   nodes = new Map<string, AudioNodeSet>();
@@ -667,7 +669,15 @@ export class AudioEngine {
     this.master.connect(split);
     split.connect(this.analyserL, 0);
     split.connect(this.analyserR, 1);
-    this.master.connect(this.ctx.destination);
+    this.monitor = this.ctx.createGain();
+    this.master.connect(this.monitor).connect(this.ctx.destination);
+  }
+
+  setMonitorVolume(v: number, now = false) {
+    // squared below 100%, so the slider's lower half is useful; a short ramp avoids clicks
+    const g = v < 1 ? v * v : v;
+    if (now) this.monitor.gain.value = g;
+    else this.monitor.gain.setTargetAtTime(g, this.ctx.currentTime, 0.015);
   }
 
   private node(c: Clip, m: MediaItem): AudioNodeSet {

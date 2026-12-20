@@ -126,6 +126,9 @@ code, .mono { font-family: Consolas, 'Cascadia Mono', monospace; }
 .monitor-view { flex: 1; position: relative; min-height: 0; background: #0b0b0b; overflow: hidden; }
 .monitor-canvas { position: absolute; background: #000; box-shadow: 0 0 0 1px #000; }
 .monitor-bar { height: 26px; display: flex; align-items: center; padding: 0 10px; gap: 10px; background: var(--panel); flex-shrink: 0; }
+.mon-vol { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.mon-vol input { width: 84px; }
+.mon-vol-pct { width: 32px; text-align: right; font-size: 11px; color: #9a9a9a; font-variant-numeric: tabular-nums; }
 .tc { font-family: Consolas, monospace; color: var(--tc); font-size: 13px; cursor: text; letter-spacing: 0.3px; }
 .tc.dim { color: #9a9a9a; }
 .tc.big { font-size: 18px; }
@@ -603,6 +606,17 @@ a.logo { text-decoration: none; }
 .btn.chatgpt-btn { background: #000; border-color: #000; color: #fff; gap: 8px; padding: 6px 14px; border-radius: 999px; font-weight: 600; }
 .btn.chatgpt-btn:hover { background: #222; }
 .plan-pill { font-size: 10.5px; padding: 1px 8px; border-radius: 9px; background: #1f3328; color: #8fd6a8; }
+.usage { position: relative; flex-shrink: 0; }
+.usage-btn { background: none; border: 0; padding: 2px 4px; font-size: 11px; color: var(--dim); cursor: pointer; }
+.usage-btn:hover, .usage-btn[aria-expanded='true'] { color: var(--text); text-decoration: underline; }
+.usage-pop { position: absolute; left: -90px; bottom: calc(100% + 8px); width: 290px; max-height: 420px; overflow: auto; background: #262220; border: 1px solid #44392f; border-radius: 8px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6); padding: 12px; z-index: 50; font-size: 12px; line-height: 1.45; }
+.usage-title { font-weight: 600; margin-bottom: 8px; }
+.usage-row { padding: 8px 0 10px; border-top: 1px solid #3a322b; }
+.usage-row dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 4px 0 8px; }
+.usage-row dt { color: var(--dim); }
+.usage-row dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.usage-row .dim { margin: 4px 0 8px; }
+.usage-note { border-top: 1px solid #3a322b; padding-top: 8px; color: var(--dim); font-size: 11px; }
 .plan-badge { font-size: 10.5px; color: var(--dim); white-space: nowrap; margin-left: 6px; }
 /* a narrow chat panel: the badge gives way before the model picker does */
 .chat-head .plan-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 3; }

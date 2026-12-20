@@ -268,6 +268,7 @@ export class CodexAgent extends CliAgent {
             break;
           case 'turn.completed':
             usage = e.usage;
+            this.o.onUsage?.(usage);
             break;
           case 'turn.failed':
             failed = e.error?.message || 'Codex turn failed';

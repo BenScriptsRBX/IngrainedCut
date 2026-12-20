@@ -204,8 +204,9 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
         <div>
           <input type="password" placeholder="sk-…" defaultValue={st.openaiApiKey} onBlur={(e) => save({ openaiApiKey: e.target.value.trim() })} style={{ width: '100%' }} />
           <div className="hint">
-            For the Codex chat without a ChatGPT sign-in (billed by OpenAI at API prices; create one at platform.openai.com). Stored only on this
-            computer.
+            Lets whichever agent you chat with listen to your audio: the parts it listens to are sent to OpenAI (GPT-6.3 Astra, about a cent per minute).
+            A ChatGPT sign-in can't do this. Also runs the Codex chat without a ChatGPT sign-in. Billed by OpenAI at API prices; create one at
+            platform.openai.com. Stored only on this computer.
           </div>
         </div>
       </div>

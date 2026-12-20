@@ -276,6 +276,7 @@ function installWebBridge() {
     sessionContinue: (id: string) => invoke('sessions:continue', id),
     agentSetBypass: (o: boolean) => invoke('agent:set-bypass', o),
     agentSetProvider: (p: string) => invoke('agent:set-provider', p),
+    usage: () => invoke('usage:get'),
     providerStatus: (p: string) => invoke('providers:status', p),
     providerLogin: (p: string) => invoke('providers:login', p),
     providerCancelLogin: () => invoke('providers:cancel-login'),

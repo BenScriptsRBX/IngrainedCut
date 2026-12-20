@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('icut', {
   sessionContinue: (id) => ipcRenderer.invoke('sessions:continue', id),
   agentSetBypass: (on) => ipcRenderer.invoke('agent:set-bypass', on),
   agentSetProvider: (p) => ipcRenderer.invoke('agent:set-provider', p),
+  usage: () => ipcRenderer.invoke('usage:get'),
   providerStatus: (p) => ipcRenderer.invoke('providers:status', p),
   providerLogin: (p) => ipcRenderer.invoke('providers:login', p),
   providerCancelLogin: () => ipcRenderer.invoke('providers:cancel-login'),

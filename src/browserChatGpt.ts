@@ -13,7 +13,7 @@ import { hasExtensionYtdlp } from './extensionYtdlp';
 const NS = 'ingrainedcut';
 const MAX_STEPS = 80; // tool rounds in one turn
 const HELPER_ONLY = [
-  'wait_for_prompt', 'send_reply', 'detect_scenes', 'transcribe', 'render_composition', 'list_skills', 'get_skill',
+  'wait_for_prompt', 'send_reply', 'detect_scenes', 'transcribe', 'listen_to_audio', 'render_composition', 'list_skills', 'get_skill',
   // documentary tools that read files on the user's computer or run FFmpeg
   'import_edl', 'import_cues', 'check_edl', 'detect_cuts', 'detect_freezes', 'qa_report', 'export_chapters', 'export_credits', 'make_short', 'snapshot', 'restore',
 ];
@@ -30,7 +30,7 @@ const GUIDE = (() => {
 You can't create files or run commands in this chat, only use the ingrainedcut tools. Build titles, lower thirds and simple motion graphics from add_text, add_color_matte, set_keyframes, transitions and effects, and check them with capture_frame.
 
 # Running in the browser
-This editor runs in the user's web browser without the IngrainedCut helper. Transcription and speech captions, scene detection, measuring single files (analyze_loudness / detect_silence with media_id or clip_id: without them they measure the timeline mix, which works here), the documentary file tools (import_edl, import_cues, qa_report, make_short, snapshots)${hasExtensionYtdlp() ? '' : ', downloading videos from links (download_media)'} and HyperFrames compositions need the helper on the user's computer, so those tools are not available here. If the user asks for one, say so and point them to https://www.ingrainedcut.com/download to set up the helper.${hasExtensionYtdlp() ? `
+This editor runs in the user's web browser without the IngrainedCut helper. Transcription and speech captions, listening to the audio (listen_to_audio), scene detection, measuring single files (analyze_loudness / detect_silence with media_id or clip_id: without them they measure the timeline mix, which works here), the documentary file tools (import_edl, import_cues, qa_report, make_short, snapshots)${hasExtensionYtdlp() ? '' : ', downloading videos from links (download_media)'} and HyperFrames compositions need the helper on the user's computer, so those tools are not available here. If the user asks for one, say so and point them to https://www.ingrainedcut.com/download to set up the helper.${hasExtensionYtdlp() ? `
 
 download_media works here: the IngrainedCut extension runs yt-dlp in the browser. It downloads the whole video (start/end become the clip's source in/out when you place it), and large or long videos take a while.` : ''}
 
@@ -124,6 +124,7 @@ export interface AgentOpts {
   emit: Emit;
   dispatch: (name: string, args: any) => Promise<ToolResult>;
   getSettings: () => any;
+  onUsage?: (usage: any) => void;
 }
 
 export function friendlyError(e: any) {
@@ -264,6 +265,7 @@ export class BrowserChatGpt {
             case 'response.completed':
               completed = true;
               usage = ev.response?.usage ?? usage;
+              this.o.onUsage?.(ev.response?.usage); // every request counts, also in a turn that is stopped later
               break;
             case 'response.failed': {
               const err = ev.response?.error;

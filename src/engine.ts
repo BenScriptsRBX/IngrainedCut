@@ -3,6 +3,8 @@ import { AudioEngine, Compositor } from './compositor';
 import { S, setS, useEditor } from './store';
 import { sequenceDuration } from './ops';
 
+const monitorLevel = (s = S()) => (s.monitorMuted ? 0 : s.monitorVolume);
+
 class Engine {
   comp: Compositor | null = null;
   audio: AudioEngine | null = null;
@@ -20,7 +22,10 @@ class Engine {
   }
 
   getAudio() {
-    if (!this.audio) this.audio = new AudioEngine();
+    if (!this.audio) {
+      this.audio = new AudioEngine();
+      this.audio.setMonitorVolume(monitorLevel(), true);
+    }
     return this.audio;
   }
 
@@ -121,6 +126,7 @@ useEditor.subscribe((s, prev) => {
     s.project.settings.width !== prev.project.settings.width ||
     s.project.settings.height !== prev.project.settings.height ||
     s.previewScale !== prev.previewScale;
+  if (monitorLevel(s) !== monitorLevel(prev)) engine.audio?.setMonitorVolume(monitorLevel(s));
   if (dimsChanged) engine.resize();
   else if (!s.playing && (s.project !== prev.project || s.playhead !== prev.playhead)) engine.requestRender();
 });

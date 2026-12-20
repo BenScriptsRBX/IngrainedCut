@@ -102,6 +102,8 @@ declare global {
       sessionContinue(id: string): Promise<{ sessionId: string }>;
       agentSetBypass(on: boolean): Promise<void>;
       agentSetProvider(p: 'claude' | 'chatgpt' | 'codex' | 'cursor' | 'relay'): Promise<any>;
+      /** tokens each agent used in IngrainedCut (usageStats.mjs) */
+      usage(): Promise<Record<string, { today: number; total: number; cached: number; peak: number; peakDay: string | null; activeDays: number }>>;
       providerStatus(p: 'claude' | 'chatgpt' | 'codex' | 'cursor' | 'relay'): Promise<ProviderStatus>;
       onRelayStatus(cb: (st: ProviderStatus) => void): Unsub;
       onClaudeModels(cb: (list: ProviderModel[]) => void): Unsub;

@@ -9,6 +9,7 @@ import {
 } from './ops';
 import { measureText } from './compositor';
 import { renderMix } from './exporter';
+import { listenRange } from '../electron/listen.mjs';
 import { measureTimeline, type LoudnessMeter } from './loudness';
 import { beatGrid } from './beats';
 import { stripForFile } from './store';
@@ -1205,6 +1206,39 @@ export async function timelineMeter(p: Project, a?: number, b?: number) {
   const meter = await measureTimeline(p, A, B, renderMix);
   meterCache = { key, meter, a: A, b: B };
   return meterCache;
+}
+
+/**
+ * The timeline mix over a range as mono 24 kHz 16-bit PCM (base64), for listen_to_audio. Mixed at 48 kHz in chunks, as
+ * for measuring: the decoded-media cache keeps the rate of its first use, and playback and export share it.
+ */
+export async function timelineAudio(p: Project, a: { start?: number; end?: number }) {
+  const { start, end } = listenRange(a, 0, sequenceDuration(p));
+  const sr = 24000;
+  const CH = 60;
+  const pcm = new Int16Array(Math.ceil((end - start) * sr));
+  let off = 0;
+  let peak = 0;
+  for (let t = start; t < end - 1e-6; t += CH) {
+    const mix = await renderMix(p, t, Math.min(end, t + CH), 48000);
+    const ctx = new OfflineAudioContext(1, Math.max(1, Math.round(mix.duration * sr)), sr);
+    const src = ctx.createBufferSource();
+    src.buffer = mix;
+    src.connect(ctx.destination);
+    src.start();
+    const x = (await ctx.startRendering()).getChannelData(0);
+    for (let i = 0; i < x.length && off < pcm.length; i++) {
+      const v = Math.max(-1, Math.min(1, x[i]));
+      peak = Math.max(peak, Math.abs(v));
+      pcm[off++] = v * 0x7fff;
+    }
+  }
+  const range = { start: r3(start), end: r3(end) };
+  if (peak < 1e-4) return { ...range, silent: true };
+  const bytes = new Uint8Array(pcm.buffer);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { ...range, sample_rate: sr, pcm: btoa(bin) };
 }
 
 export async function timelineLoudness(p: Project, a: any) {

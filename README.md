@@ -146,6 +146,11 @@ new conversation.
   settings, undo/redo, batch edits, export, save — plus **capture_frame** / **capture_contact_sheet** /
   **screenshot_editor** so Claude can look at the result, and **detect_silence**, **detect_scenes**,
   **transcribe** (Whisper via FFmpeg; download a model in Settings) and **analyze_loudness**.
+- **Usage**, next to the message box, shows the tokens each agent used in IngrainedCut (today, last 30 days, busiest
+  day) and links to the provider's page for what is left on the plan, which providers don't share with other apps.
+- **listen_to_audio** lets any chat agent hear the timeline mix, a file or a clip: GPT-6.3 Astra listens and answers
+  the agent's question. It needs an OpenAI API key in Settings (about a cent per minute of audio), also when you chat
+  on a ChatGPT plan, because OpenAI doesn't accept audio on a plan sign-in. Only the parts it listens to are sent.
 - Every Claude edit is one undo step, flashes in the timeline, and each turn has a "Revert these edits"
   button. Non-editor tools (shell, file edits) ask for your permission in the chat.
 

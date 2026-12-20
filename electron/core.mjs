@@ -4,7 +4,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { probe, makeThumbnails, makeAudioAssets, detectSilence, detectScenes, transcribe, loudness, run, FFMPEG, ffmpegFetching, ensureFfmpeg } from './media.mjs';
+import { probe, makeThumbnails, makeAudioAssets, detectSilence, detectScenes, transcribe, loudness, audioMp3, cacheDir, run, FFMPEG, ffmpegFetching, ensureFfmpeg } from './media.mjs';
+import { askAboutAudio, listenRange, requireListenKey } from './listen.mjs';
 import { download } from './download.mjs';
 import { startExport, writeFrame, finishExport, cancelExport, writeTempWav, wcStart, wcChunk, wcFinish, wcCancel } from './exporter.mjs';
 import { getSettings, saveSettings, addRecentProject } from './settings.mjs';
@@ -23,6 +24,7 @@ import { ChatGptAgent } from './chatgptAgent.mjs';
 import { createDocTools, findStyle } from './docTools.mjs';
 import { ensureSkillsInstalled, listSkills, getSkill } from './skills.mjs';
 import { createExternals } from './externals.mjs';
+import { recordUsage, usageSummary } from './usageLog.mjs';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -73,17 +75,17 @@ export function createCore(host) {
   // ---------- engine-side tools ----------
   const text = (obj) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 1) }] });
 
-  function resolveTarget(args) {
-    if (!mirror) throw new Error('No project loaded');
+  function resolveTarget(args, p = mirror) {
+    if (!p) throw new Error('No project loaded');
     let clip = null;
     let media = null;
     if (args.clip_id) {
-      clip = mirror.clips.find((c) => c.id === args.clip_id);
+      clip = p.clips.find((c) => c.id === args.clip_id);
       if (!clip) throw new Error(`Clip ${args.clip_id} not found`);
-      media = mirror.media.find((m) => m.id === clip.mediaId);
+      media = p.media.find((m) => m.id === clip.mediaId);
       if (!media) throw new Error(`Clip ${args.clip_id} has no source media (it is a ${clip.kind} clip)`);
     } else if (args.media_id) {
-      media = mirror.media.find((m) => m.id === args.media_id);
+      media = p.media.find((m) => m.id === args.media_id);
       if (!media) throw new Error(`Media ${args.media_id} not found`);
     } else throw new Error('Pass media_id or clip_id');
     return { clip, media };
@@ -97,6 +99,48 @@ export function createCore(host) {
 
   // the skills that ship with IngrainedCut (skills/), for Claude Code / Codex / Cursor: on start and before each chat turn
   ensureSkillsInstalled();
+
+  /** listen_to_audio: the timeline mix, a media item or a clip's source audio → an OpenAI model that can hear it. */
+  async function listenToAudio(args) {
+    const apiKey = requireListenKey(getSettings());
+    const question = String(args.question ?? '').trim() || 'Describe what you hear, with times.';
+    let mp3;
+    let about;
+    if (args.sequence || (!args.media_id && !args.clip_id)) {
+      const r = await callRenderer('_timeline_audio', { start: args.start, end: args.end });
+      if (r.isError) return r;
+      const a = JSON.parse(r.content[0].text);
+      if (a.silent) return text({ range: [a.start, a.end], heard: null, note: 'The timeline mix is completely silent here (no audio, or muted). Nothing was sent.' });
+      const raw = path.join(cacheDir(), `listen-${crypto.randomUUID()}.pcm`);
+      fs.writeFileSync(raw, Buffer.from(a.pcm, 'base64'));
+      try {
+        mp3 = await audioMp3(raw, { input: ['-f', 's16le', '-ar', String(a.sample_rate), '-ac', '1'] });
+      } finally {
+        fs.rm(raw, { force: true }, () => {});
+      }
+      about = { range: [a.start, a.end], times: `Times in "heard" count from the start of the recording: timeline time = ${a.start} + t` };
+    } else {
+      // the project as it is now: the mirror follows edits with a delay
+      const { clip, media } = resolveTarget(args, await doc.project());
+      if (!media.hasAudio) throw new Error(`${media.name} has no audio`);
+      const [lo, hi] = clip ? clipSourceWindow(clip) : [0, media.duration];
+      const { start, end } = listenRange(args, lo, Math.min(hi, media.duration || hi));
+      mp3 = await audioMp3(media.path, { start, end });
+      about = {
+        media: media.id,
+        clip: clip?.id,
+        source_range: [r3(start), r3(end)],
+        times:
+          `Times in "heard" count from the start of the recording: source time = ${r3(start)} + t` +
+          (clip ? `, timeline time = ${r3(toTimeline(clip, start))} + t${(clip.speed || 1) !== 1 ? ` / ${clip.speed}` : ''}` : ''),
+        note: 'The source audio: volume, fades and effects on the timeline are not applied.',
+      };
+    }
+    emit('app:toast', { message: 'Listening to the audio…' });
+    const { heard, model, usage } = await askAboutAudio({ apiKey, mp3, question });
+    recordUsage('listen', usage);
+    return text({ ...about, heard, model, usage });
+  }
 
   async function runMainTool(name, args) {
     const docResult = await doc.run(name, args);
@@ -164,6 +208,8 @@ export function createCore(host) {
         const { media } = resolveTarget(args);
         return text({ media: media.id, ...(await loudness(media.path)) });
       }
+      case 'listen_to_audio':
+        return listenToAudio(args);
       case 'render_composition':
         return renderComposition(args);
       case 'download_media':
@@ -413,12 +459,14 @@ export function createCore(host) {
   handle('media:download', (a) => downloadMedia(a ?? {}));
 
   const agentOpts = { emit, dispatch, getSettings, getCwd: agentCwd, askPermission, getDirs: projectDirs, getCompositionsDir: compositionsDir, getBridge: () => bridge?.info() };
+  const counted = (p) => ({ ...agentOpts, onUsage: (u) => recordUsage(p, u) });
+  handle('usage:get', () => usageSummary());
   // the chat runs one agent at a time, chosen in the panel: Claude (API key), Codex (API key), Cursor (the user's login), or
   // the user's own Claude Code / Codex / Cursor session connected over MCP (relay)
   const agents = {
-    claude: new AgentManager(agentOpts),
-    codex: new CodexAgent(agentOpts),
-    chatgpt: new ChatGptAgent(agentOpts),
+    claude: new AgentManager(counted('claude')),
+    codex: new CodexAgent(counted('codex')),
+    chatgpt: new ChatGptAgent(counted('chatgpt')),
     cursor: new CursorAgent(agentOpts),
     relay: new RelayAgent({ emit, onLink: (st) => emit('relay:status', st) }),
   };

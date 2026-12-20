@@ -294,6 +294,16 @@ export async function transcribe(filePath, modelPath, { language = 'auto' } = {}
   return segs;
 }
 
+/**
+ * A stretch of a file's audio as a small mono MP3 (what listen_to_audio sends). `input`: FFmpeg options describing a
+ * headerless input (raw PCM).
+ */
+export async function audioMp3(filePath, { start, end, input = [] } = {}) {
+  const win = start != null ? ['-ss', String(start), '-t', String(end - start)] : [];
+  const { stdout } = await run(FFMPEG, ['-v', 'error', ...win, ...input, '-i', filePath, '-vn', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', '-'], { stdoutBuffer: true });
+  return stdout;
+}
+
 export async function loudness(filePath) {
   const { stderr } = await run(FFMPEG, ['-v', 'info', '-nostats', '-i', filePath, '-vn', '-af', 'ebur128=peak=true', '-f', 'null', '-']);
   const i = stderr.match(/I:\s+(-?[\d.]+) LUFS/g);

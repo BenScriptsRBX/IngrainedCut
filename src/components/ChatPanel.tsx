@@ -7,6 +7,7 @@ import { useEditor, setS } from '../store';
 import { sequenceDuration } from '../ops';
 import { fmtTC } from '../time';
 import { Icon } from './Icons';
+import { UsageButton } from './UsageButton';
 import { AuthBox, ProviderAuth } from './Dialogs';
 import { HelperNeeded, HelperUpdateNotice, MCP_APPS, useMcpApp } from './HelperConnect';
 import { isBrowserEngine } from '../webBridge';
@@ -52,6 +53,7 @@ const TOOL_META: Record<string, { label: string; icon: string }> = {
   detect_scenes: { label: 'Detect scenes', icon: 'film' },
   transcribe: { label: 'Transcribe', icon: 'mic' },
   analyze_loudness: { label: 'Measure loudness', icon: 'speaker' },
+  listen_to_audio: { label: 'Listen', icon: 'audio' },
   undo: { label: 'Undo', icon: 'undo' },
   redo: { label: 'Redo', icon: 'redo' },
   batch: { label: 'Batch edit', icon: 'layers' },
@@ -276,6 +278,7 @@ export function ChatPanel() {
           >
             <Icon name={bypass ? 'wand' : 'lock'} size={11} /> {bypass ? 'Bypass permissions' : provider === 'claude' ? 'Ask before actions' : 'Sandboxed'}
           </button>
+          <UsageButton />
           <span className="dim tiny">{totalCost > 0 ? `Session $${totalCost.toFixed(3)}` : ''}</span>
           <span className="grow" />
           {busy && (

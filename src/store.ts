@@ -32,6 +32,9 @@ export interface EditorState {
   linkedSelection: boolean;
   previewScale: number;
   showSafe: boolean;
+  /** how loud the program monitor plays (1 = as mixed, up to 2); never part of the project or the export */
+  monitorVolume: number;
+  monitorMuted: boolean;
   source: { mediaId: string | null; in: number | null; out: number | null; time: number };
   leftTab: 'source' | 'effectControls' | 'color' | 'mixer' | 'info';
   bottomTab: 'project' | 'effects' | 'history';
@@ -53,6 +56,23 @@ export interface EditorState {
   loadSeq: number;
 }
 
+const MONITOR_KEY = 'icut-monitor-volume';
+function savedMonitorVolume() {
+  try {
+    const x = JSON.parse(localStorage.getItem(MONITOR_KEY) || '{}');
+    return { monitorVolume: Number.isFinite(x.volume) ? Math.max(0, Math.min(2, x.volume)) : 1, monitorMuted: !!x.muted };
+  } catch {
+    return { monitorVolume: 1, monitorMuted: false };
+  }
+}
+/** The player's own volume, remembered on this computer. */
+export function setMonitorVolume(volume: number, muted = false) {
+  setS({ monitorVolume: volume, monitorMuted: muted });
+  try {
+    localStorage.setItem(MONITOR_KEY, JSON.stringify({ volume, muted }));
+  } catch {}
+}
+
 export const useEditor = create<EditorState>()(() => ({
   project: newProject(),
   past: [],
@@ -69,6 +89,7 @@ export const useEditor = create<EditorState>()(() => ({
   linkedSelection: true,
   previewScale: 1,
   showSafe: false,
+  ...savedMonitorVolume(),
   source: { mediaId: null, in: null, out: null, time: 0 },
   leftTab: 'effectControls',
   bottomTab: 'project',

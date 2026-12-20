@@ -4,6 +4,7 @@
 // The AI agents need the helper (they run on the user's computer), so those channels report that instead, except
 // ChatGPT when the IngrainedCut Chrome extension is installed: then the chat runs right here (browserChatGpt.ts).
 import { ALL_FORMATS, AudioBufferSink, BlobSource, CanvasSink, Input } from 'mediabunny';
+import { addUsage, summarizeUsage } from '../electron/usageStats.mjs';
 import { extCall, hasExtension } from './chatgptExtension';
 import type { BrowserChatGpt } from './browserChatGpt';
 import { hasExtensionYtdlp, ytdlpDownload } from './extensionYtdlp';
@@ -352,8 +353,21 @@ export function createBrowserEngine(emit: Emit) {
       pendingTools.set(id, resolve);
       emit('tool:invoke', { id, name, args });
     });
+  const USAGE_KEY = 'icut-usage';
+  const usageLog = () => {
+    try {
+      return JSON.parse(localStorage.getItem(USAGE_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  };
+  const countUsage = (u: any) => {
+    try {
+      localStorage.setItem(USAGE_KEY, JSON.stringify(addUsage(usageLog(), 'chatgpt', u)));
+    } catch {}
+  };
   let agentP: Promise<BrowserChatGpt> | null = null;
-  const agent = () => (agentP ??= import('./browserChatGpt').then((m) => new m.BrowserChatGpt({ emit, dispatch: runTool, getSettings })));
+  const agent = () => (agentP ??= import('./browserChatGpt').then((m) => new m.BrowserChatGpt({ emit, dispatch: runTool, getSettings, onUsage: countUsage })));
   const chatgptStatus = async () => {
     const g = await extCall('status');
     return { installed: true, loggedIn: g.signedIn, email: g.email ?? undefined, method: g.plan ? 'ChatGPT plan' : undefined, apiKey: false, ready: g.plan, chatgpt: g };
@@ -554,6 +568,7 @@ export function createBrowserEngine(emit: Emit) {
       if (p !== getSettings().provider && agentP) (await agentP).reset();
       return setSettings({ provider: p });
     },
+    'usage:get': () => summarizeUsage(usageLog()),
     'providers:status': (p: string) => (p === 'chatgpt' && hasExtension() ? chatgptStatus() : p === 'codex' && hasExtension() ? { ...helperOnly, error: CODEX_NEEDS_HELPER } : helperOnly),
     'providers:models': (p: string) => (p === 'chatgpt' && hasExtension() ? extCall('models').catch(() => []) : []),
     'providers:login': (p: string) => (p === 'chatgpt' && hasExtension() ? chatgptSignIn() : { ok: false, out: NEEDS_HELPER }),
